@@ -1,0 +1,3 @@
+_target_: fedlib.models.instantiate_dinov2
+pretrained_model: dinov2_vitl14_reg
+n_layers: 1

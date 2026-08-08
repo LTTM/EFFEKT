@@ -1,0 +1,24 @@
+_target_: fedlib.federated.strategies.get_distill_fn
+pretrain_dts_info: ${pretrain_dts}
+batch_size: 12
+data_folder: ${data_folder}
+transforms: ${val_data_tr}
+dataloader_workers: ${pretraining_dataloader_workers}
+ckpt_path: ${pretraining_checkpoint}
+perform_c2s_distill: True
+perform_ja_distill: True
+c2s_server_lr: 0.00001
+ja_server_lr: 0.00001
+ja_client_lr: 0.00001
+ja_sup_loss_weight: 1.0
+ja_kd_loss_weight: 1.0
+ja_unsup_loss_weight: 0.01
+log_every: ${pretraining_log_every}
+max_iters: 100
+use_amp: True  # Whether to use mixed precision training.
+
+defaults:
+  - _self_
+  - supervised_loss: cross_entropy
+  - kd_loss: recon
+  - unsupervised_loss: nc_cross_entropy

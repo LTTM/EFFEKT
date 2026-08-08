@@ -1,0 +1,144 @@
+---
+# Configuration for multi-domain model evaluation
+
+# Path configuration
+data_folder: ./data # Base data folder
+ckpt_path: ${data_folder}/checkpoints/final # Path to model checkpoints
+dts_root_dir: ${data_folder}/ # Root directory for datasets
+dts_config_path: ./conf/federated/dts/ # Path to dataset configuration files
+in_domain_dts_config_path: ./conf/pretraining/dts # Path to the in-domain dataset configuration files
+
+# Seed for reproducible random number generation
+random_seed: 42
+
+# Models configuration
+models_config:
+  server_model:
+    _target_: fedlib.models.instantiate_dinov2
+    pretrained_model: dinov2_vitl14_reg
+    n_classes: 112
+    n_layers: 1
+  head_model:
+    _target_: fedlib.models.SimpleClassifier
+    num_layers: 1
+    dropouts: null
+
+# Prototypes
+domain_prototypes:
+  model:
+    _target_: fedlib.models.initialize_mobilenetv3
+    size: small
+    weight: imagenet1k_v1
+    out_feats_size: null # null = use default feature size
+    n_layers_translator: 1
+  split: all
+  folder_path: ${data_folder}/domain_prototypes
+
+# Evaluation settings
+use_cbd: True # Use CBD (Class Debias) checkpoints
+normalize_weights: False # Normalize head weights
+normalize_feats: False # Normalize features
+# If use_prototype is False and the server model is different for each domain
+# it is possible to choose which on use as main model to perform the evalution
+# on all the domains
+main_server_domain: null
+
+# Data loading configuration
+batch_size: 16 # Batch size for DataLoader
+num_workers: 8 # Number of workers for DataLoader
+split: val # Dataset split to use (train/val)
+
+# Datasets to evaluate (or "all" for all datasets)
+datasets_to_load: all #[compcars, uecfood256, nabirds]  # Can be "all" or a list of dataset names
+
+# Dataset configurations
+datasets:
+  compcars:
+    name: CompCars
+    domain: cars
+    ckpt: ${ckpt_path}/cars.pth
+    ckpt_no_cbd: null
+    dts_path: ${dts_root_dir}/CompCars_torch
+    n_cls: 431
+    ref_color: "#FF0000"
+    config: ${dts_config_path}/compcars.yaml
+    # Path to the config of the in-domain dataset used to crete the prototypes
+    in_domain_config: ${in_domain_dts_config_path}/stanfordcars.yaml
+  uecfood256:
+    name: UECFOOD256
+    domain: food
+    ckpt: ${ckpt_path}/food.pth
+    ckpt_no_cbd: null
+    dts_path: ${dts_root_dir}/UECFOOD256_torch
+    n_cls: 256
+    ref_color: "#c46409"
+    config: ${dts_config_path}/uecfood_256.yaml
+    in_domain_config: ${in_domain_dts_config_path}/food101.yaml
+  nabirds:
+    name: NABirds
+    domain: birds
+    ckpt: ${ckpt_path}/birds.pth
+    ckpt_no_cbd: null
+    dts_path: ${dts_root_dir}/NABirds_torch
+    n_cls: 555
+    ref_color: "#00ff37"
+    config: ${dts_config_path}/nabirds.yaml
+    in_domain_config: ${in_domain_dts_config_path}/cub_200.yaml
+  military_aircraft:
+    name: "Military\nAircraft"
+    domain: aircrafts
+    ckpt: ${ckpt_path}/aircrafts.pth
+    ckpt_no_cbd: null
+    dts_path: ${dts_root_dir}/MilitaryAircraft_torch
+    n_cls: 80
+    ref_color: "#000595"
+    config: ${dts_config_path}/military_aircraft.yaml
+    in_domain_config: ${in_domain_dts_config_path}/fgvc_aircraft.yaml
+  oxford_pets:
+    name: "Oxford\nPets"
+    domain: pets
+    ckpt: ${ckpt_path}/pets.pth
+    ckpt_no_cbd: null
+    dts_path: ${dts_root_dir}/OxfordPets_torch
+    n_cls: 37
+    ref_color: "#ff00c8"
+    config: ${dts_config_path}/oxford_pets.yaml
+    in_domain_config: ${in_domain_dts_config_path}/imagenet_pets.yaml
+
+# Data transformation pipeline for prototype extraction
+data_tr:
+  _target_: fedlib.common.conf2compose
+  pil_to_tensor: ${pil_to_tensor}
+  rgb: ${rgb}
+  to_dtype: ${to_dtype}
+  normalize: ${normalize}
+  resize: ${resize}
+  center_crop: ${center_crop}
+
+#########################################
+
+defaults:
+  - _self_
+
+  # Data transformation components
+  - transforms/pil_to_tensor@pil_to_tensor
+  - transforms/rgb@rgb
+  - transforms/to_dtype@to_dtype
+  - transforms/normalize@normalize
+  - transforms/resize@resize
+  - transforms/center_crop@center_crop
+  - transforms/autoaugment@auto_augment
+  - transforms/random_erase@random_erase
+  - transforms/random_crop@random_crop
+
+  # Hydra configuration for colored logging
+  - override hydra/job_logging: custom
+
+#########################################
+
+hydra:
+  run:
+    dir: ./outputs/multi_domain_eval/${now:%d-%m-%Y}/${now:%H-%M-%S-%f}
+  sweep:
+    dir: ./multirun/multi_domain_eval/multirun//${now:%d-%m-%Y}/${now:%H-%M-%S-%f}
+    subdir: ${hydra.job.num}

@@ -1,0 +1,5 @@
+_target_: torchvision.transforms.v2.ToDtype
+dtype:
+  _target_: fedlib.common.dtypes
+  dtype: float32
+scale: True

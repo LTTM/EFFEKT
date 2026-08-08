@@ -1,0 +1,73 @@
+---
+# Configuration for domain prototype extraction
+
+# Path configuration
+data_folder: ./data  # Local data folder for checkpoints and embeddings
+dts_root_dir: ./${data_folder}/  # Root directory where datasets are stored
+dts_config_path: ./conf/pretraining/dts  # Path to dataset configuration files
+proto_output_folder: ${data_folder}/domain_prototypes  # Output folder for prototypes
+
+# Seed for reproducible random number generation
+random_seed: 42
+
+# Model configuration
+client_model:
+  _target_: fedlib.models.initialize_mobilenetv3
+  size: small
+  weight: imagenet1k_v1
+  out_feats_size: null  # null = use default feature size
+  n_layers_translator: 1
+
+# Data transformation pipeline for prototype extraction
+data_tr:
+  _target_: fedlib.common.conf2compose
+  pil_to_tensor: ${pil_to_tensor}
+  rgb: ${rgb}
+  to_dtype: ${to_dtype}
+  normalize: ${normalize}
+  resize: ${resize}
+  center_crop: ${center_crop}
+
+# Dataset configurations
+datasets:
+  - domain: cars
+    conf_path: ${dts_config_path}/stanfordcars.yaml
+  - domain: food
+    conf_path: ${dts_config_path}/food101.yaml
+  - domain: birds
+    conf_path: ${dts_config_path}/cub_200.yaml
+  - domain: aircrafts
+    conf_path: ${dts_config_path}/fgvc_aircraft.yaml
+  - domain: pets
+    conf_path: ${dts_config_path}/imagenet_pets.yaml
+
+# Processing configuration
+batch_size: 32  # Batch size for dataloader
+num_workers: 8  # Number of parallel data loading workers
+split: all  # Which split to use for prototype extraction (train/val/all)
+
+#########################################
+
+defaults:
+  # Data transformation components
+  - transforms/pil_to_tensor@pil_to_tensor
+  - transforms/rgb@rgb
+  - transforms/to_dtype@to_dtype
+  - transforms/normalize@normalize
+  - transforms/resize@resize
+  - transforms/center_crop@center_crop
+  - transforms/autoaugment@auto_augment
+  - transforms/random_erase@random_erase
+  - transforms/random_crop@random_crop
+
+  # Hydra configuration for colored logging
+  - override hydra/job_logging: custom
+
+#########################################
+
+hydra:
+  run:
+    dir: ./outputs/proto_extractor/${now:%d-%m-%Y}/${now:%H-%M-%S-%f}
+  sweep:
+    dir: ./multirun/proto_extractor/${now:%d-%m-%Y}/${now:%H-%M-%S-%f}
+    subdir: ${hydra.job.num}

@@ -1,0 +1,94 @@
+---
+# Configuration for embedding extraction from pre-trained models
+
+# Path configuration
+data_folder: ./data # Base data folder
+dts_root_dir: ${data_folder}/ # Root directory for datasets
+pretrain_dts_config_path: ./conf/pretraining/dts # Path to the pretraining dataset config files
+federated_dts_config_path: ./conf/federated/dts  # Path to the federated dataset config files
+embeddings_folder: ${data_folder}/embeddings/dinov2classifier/${split} # Output folder for embeddings
+
+# Seed for reproducible random number generation
+random_seed: 42
+
+# Model configuration
+model:
+  _target_: fedlib.models.instantiate_dinov2
+  pretrained_model: dinov2_vitl14_reg
+  n_layers: 1
+
+# Data loading configuration
+batch_size: 1 # Batch size for DataLoader (keep at 1 for per-sample extraction)
+num_workers: 8 # Number of workers for DataLoader
+split: train # Dataset split to use (train/val)
+
+# Datasets to process (or "all" for all datasets)
+datasets_to_load: all # Can be a single entry "stanfordcars" "all" or a list of dataset names "[compcars, food101, cub200, fgvcaircraft, imagenetpets]"
+
+# Dataset configurations
+datasets:
+  stanfordcars:
+    name: StanfordCars
+    config: ${pretrain_dts_config_path}/stanfordcars.yaml
+  compcars:
+    name: CompCars
+    config: ${federated_dts_config_path}/compcars.yaml
+  food101:
+    name: Food101
+    config: ${pretrain_dts_config_path}/food101.yaml
+  uecfood256:
+    name: UECFOOD256
+    config: ${federated_dts_config_path}/uecfood_256.yaml
+  cub200:
+    name: CUB200
+    config: ${pretrain_dts_config_path}/cub_200.yaml
+  nabirds:
+    name: NABirds
+    config: ${federated_dts_config_path}/nabirds.yaml
+  fgvcaircraft:
+    name: FGVCAircraft
+    config: ${pretrain_dts_config_path}/fgvc_aircraft.yaml
+  militaryaircraft:
+    name: MilitaryAircraft
+    config: ${federated_dts_config_path}/military_aircraft.yaml
+  imagenetpets:
+    name: ImageNetPets
+    config: ${pretrain_dts_config_path}/imagenet_pets.yaml
+  oxfordpets:
+    name: OxfordPets
+    config: ${federated_dts_config_path}/oxford_pets.yaml
+
+# Data transformation pipeline
+data_tr:
+  _target_: fedlib.common.conf2compose
+  pil_to_tensor: ${pil_to_tensor}
+  rgb: ${rgb}
+  to_dtype: ${to_dtype}
+  normalize: ${normalize}
+  resize: ${resize}
+  center_crop: ${center_crop}
+
+#########################################
+
+defaults:
+  - _self_
+
+  # Data transformation components
+  - transforms/pil_to_tensor@pil_to_tensor
+  - transforms/rgb@rgb
+  - transforms/to_dtype@to_dtype
+  - transforms/normalize@normalize
+  - transforms/resize@resize
+  - transforms/center_crop@center_crop
+
+  # Hydra configuration for colored logging
+  - override hydra/job_logging: custom
+
+#########################################
+
+hydra:
+  run:
+    dir: ./outputs/embeddings/${now:%d-%m-%Y}/${now:%H-%M-%S-%f}
+  sweep:
+    dir: ./multirun/embeddings/multirun/${now:%d-%m-%Y}/${now:%H-%M-%S-%f}
+    subdir: ${hydra.job.num}

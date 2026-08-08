@@ -1,0 +1,20 @@
+_target_: fedlib.federated.strategies.FedAlign
+fraction_fit: 0.00001
+min_fit_clients: ${num_clients_per_round_fit}
+fraction_evaluate: 0.00001
+min_evaluate_clients: ${num_clients_per_round_eval}
+min_available_clients: ${num_clients}
+fit_metrics_aggregation_fn:
+  _target_: fedlib.federated.strategies.get_fit_metrics_aggregation_fn
+evaluate_metrics_aggregation_fn:
+  _target_: fedlib.federated.strategies.get_fit_metrics_aggregation_fn
+on_fit_config_fn:
+  _target_: fedlib.federated.strategies.get_on_fit_config
+  config: ${config_fit}
+on_evaluate_config_fn:
+  _target_: fedlib.federated.strategies.get_on_evaluate_config
+  config: ${config_eval}
+
+defaults:
+  - _self_
+  - align_fn: std_align

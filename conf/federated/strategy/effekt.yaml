@@ -1,0 +1,44 @@
+_target_: fedlib.federated.strategies.Effekt
+
+cross_distill_freq: 1  # Every <cross_distill_freq> round a fat one will be executed instead of FedAvg
+fat_round_length: 1  # Number of effective fat roounds
+# Example
+# cross_distill_freq = 10
+# fat_round_length = 5
+# round 1-5 -> FedAvg
+# round 6-10 -> fat round (with distillation)
+# round 11-15 -> FedAvg
+# round 16-20 -> fat round (with distillation)
+# ...
+
+# Number of initial rounds where the EFFEKT (C2S/JA) distillation is not used
+# For this round the aggregation is performed using FedAvg
+warmup_rounds: 0
+
+lora_config:
+  enabled: True
+  alpha: 1
+  rank: 16
+  projections: "qv"
+
+store_s_model_weights: True
+fraction_fit: 0.00001
+min_fit_clients: ${num_clients_per_round_fit}
+fraction_evaluate: 0.00001
+min_evaluate_clients: ${num_clients_per_round_eval}
+min_available_clients: ${num_clients}
+fit_metrics_aggregation_fn:
+  _target_: fedlib.federated.strategies.get_fit_metrics_aggregation_fn
+evaluate_metrics_aggregation_fn:
+  _target_: fedlib.federated.strategies.get_fit_metrics_aggregation_fn
+on_fit_config_fn:
+  _target_: fedlib.federated.strategies.get_on_fit_config
+  config: ${config_fit}
+on_evaluate_config_fn:
+  _target_: fedlib.federated.strategies.get_on_evaluate_config
+  config: ${config_eval}
+
+defaults:
+  - _self_
+  - distill_round_fn: def_distill
+  - optimizer: adam

@@ -1,0 +1,14 @@
+_target_: fedlib.federated.strategies.get_align_fn
+align_dts_info: ${pretrain_dts}
+batch_size: ${pretraining_batch_size}
+data_folder: ${data_folder}
+transforms: ${val_data_tr}
+dataloader_workers: ${pretraining_dataloader_workers}
+lr: 0.000001
+module2train: ${fed_module2train}
+log_every: ${pretraining_log_every}
+max_iters: 100
+
+defaults:
+  - _self_
+  - criterion: nc_cross_entropy

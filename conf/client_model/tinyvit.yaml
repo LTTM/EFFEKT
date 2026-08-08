@@ -1,0 +1,3 @@
+_target_: fedlib.models.initialize_tinyvit
+weight: default
+n_layers_translator: 1
