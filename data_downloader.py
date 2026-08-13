@@ -36,7 +36,7 @@ except ImportError:
 class DownloadManager:
     """Manages file downloads with progress tracking and resume capability."""
 
-    BASE_URL = "https://medialab.dei.unipd.it/paper_data/DistillFed/"
+    BASE_URL = "https://medialab.dei.unipd.it/paper_data/EFFEKT/"
     CHUNK_SIZE = 8192
 
     def __init__(self, data_dir: str = "./data"):
